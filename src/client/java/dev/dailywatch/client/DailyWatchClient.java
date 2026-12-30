@@ -2,6 +2,7 @@ package dev.dailywatch.client;
 
 import dev.dailywatch.client.compat.PunchyCompat;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -16,6 +17,7 @@ public class DailyWatchClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		LOGGER.info("Daily Watch initialized");
 		WatchModels.register();
+		ClientTickEvents.END_CLIENT_TICK.register(WatchGlowClient::tick);
 		registerThirdPersonLayer();
 		// Punchy replaces first-person arms, so vanilla submitArmWithItem never runs.
 		// Load the compat class only when Punchy is present: it references PunchyApi.

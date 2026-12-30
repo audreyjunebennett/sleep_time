@@ -34,12 +34,21 @@ public final class WatchTime {
 		}
 
 		// Same rule as clock.json: only the overworld uses daytime.
-		if (level.dimension() == Level.OVERWORLD) {
+		if (!clocksSpin(level)) {
 			double dayTime = level.getOverworldClockTime() + partialTick;
 			return new Hands(ClockAngles.hourHandDegrees(dayTime), ClockAngles.minuteHandDegrees(dayTime), false);
 		}
 
 		// Vanilla Time.TimeSource.RANDOM returns a new value every query.
 		return new Hands(RANDOM.nextFloat() * 360.0F, RANDOM.nextFloat() * 360.0F, true);
+	}
+
+	/**
+	 * Same dimension check {@code clock.json} uses: only the overworld keeps a
+	 * steady daytime clock. Glow notifications reuse this so they stay off
+	 * wherever the hands spin.
+	 */
+	public static boolean clocksSpin(ClientLevel level) {
+		return level.dimension() != Level.OVERWORLD;
 	}
 }

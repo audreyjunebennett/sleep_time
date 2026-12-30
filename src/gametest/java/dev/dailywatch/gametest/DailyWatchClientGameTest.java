@@ -89,6 +89,36 @@ public class DailyWatchClientGameTest implements FabricClientGameTest {
 			});
 			sync(context, world);
 			context.takeScreenshot(prefix + "third-person-watch-front");
+
+			// Evening lavender: sleep becomes available at overworld tick 12523.
+			context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+			world.getServer().runCommand("time set 12522");
+			world.getServer().runCommand("time pause");
+			context.waitTicks(8);
+			lookAtWrist(context);
+			sync(context, world);
+			world.getServer().runCommand("time set 12523");
+			context.waitTicks(16);
+			lookAtWrist(context);
+			sync(context, world);
+			context.takeScreenshot(prefix + "glow-evening-lavender");
+
+			context.waitTicks(70);
+			lookAtWrist(context);
+			sync(context, world);
+			context.takeScreenshot(prefix + "glow-faded-ivory");
+
+			// Morning gold: exposed zombies can burn at overworld tick 23478.
+			world.getServer().runCommand("time set 23477");
+			context.waitTicks(8);
+			lookAtWrist(context);
+			sync(context, world);
+			world.getServer().runCommand("time set 23478");
+			context.waitTicks(16);
+			lookAtWrist(context);
+			sync(context, world);
+			context.takeScreenshot(prefix + "glow-morning-gold");
+			world.getServer().runCommand("time resume");
 		}
 	}
 

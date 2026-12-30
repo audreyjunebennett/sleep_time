@@ -3,6 +3,7 @@ package dev.dailywatch.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.dailywatch.WatchGlow;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -118,7 +119,30 @@ public final class WristWatchRenderer {
 		collector.submitCustomGeometry(
 			poseStack,
 			RenderTypes.entityCutout(model.texture()),
-			(pose, buffer) -> drawCase(pose, buffer, model, light, hands)
+			(pose, buffer) -> drawDial(pose, buffer, model, light)
+		);
+
+		WatchGlow.Frame glow = WatchGlowClient.current();
+		if (glow.active()) {
+			float[] tint = glow.kind() == WatchGlow.Kind.EVENING ? model.glow().evening() : model.glow().morning();
+			int tintAlpha = Math.round(glow.intensity() * 118.0F);
+			int emissiveAlpha = Math.round(glow.intensity() * 72.0F);
+			collector.submitCustomGeometry(
+				poseStack,
+				RenderTypes.entityTranslucent(model.texture()),
+				(pose, buffer) -> drawFaceGlow(pose, buffer, model, light, tint, tintAlpha)
+			);
+			collector.submitCustomGeometry(
+				poseStack,
+				RenderTypes.entityTranslucentEmissive(model.texture()),
+				(pose, buffer) -> drawFaceGlow(pose, buffer, model, light, tint, emissiveAlpha)
+			);
+		}
+
+		collector.submitCustomGeometry(
+			poseStack,
+			RenderTypes.entityCutout(model.texture()),
+			(pose, buffer) -> drawHands(pose, buffer, model, light, hands)
 		);
 		poseStack.popPose();
 	}
@@ -154,13 +178,7 @@ public final class WristWatchRenderer {
 		);
 	}
 
-	private static void drawCase(
-		PoseStack.Pose pose,
-		VertexConsumer buffer,
-		WatchModel model,
-		int light,
-		WatchTime.Hands hands
-	) {
+	private static void drawDial(PoseStack.Pose pose, VertexConsumer buffer, WatchModel model, int light) {
 		for (WatchModel.Cuboid part : model.caseParts()) {
 			cuboid(pose, buffer, part.from()[0], part.from()[1], part.from()[2], part.to()[0], part.to()[1], part.to()[2], model.uv(part.uv()), light);
 		}
@@ -190,11 +208,50 @@ public final class WristWatchRenderer {
 			);
 		}
 
-		drawHand(pose, buffer, model, model.hourHand(), hands.hourDegrees(), light);
-		drawHand(pose, buffer, model, model.minuteHand(), hands.minuteDegrees(), light);
-
 		WatchModel.Cuboid pivot = model.pivot();
 		cuboid(pose, buffer, pivot.from()[0], pivot.from()[1], pivot.from()[2], pivot.to()[0], pivot.to()[1], pivot.to()[2], model.uv(pivot.uv()), light);
+	}
+
+	private static void drawHands(
+		PoseStack.Pose pose,
+		VertexConsumer buffer,
+		WatchModel model,
+		int light,
+		WatchTime.Hands hands
+	) {
+		drawHand(pose, buffer, model, model.hourHand(), hands.hourDegrees(), light);
+		drawHand(pose, buffer, model, model.minuteHand(), hands.minuteDegrees(), light);
+	}
+
+	/** Soft tinted disc on the ivory face. Hands are drawn afterwards so they stay readable. */
+	private static void drawFaceGlow(
+		PoseStack.Pose pose,
+		VertexConsumer buffer,
+		WatchModel model,
+		int light,
+		float[] tint,
+		int alpha
+	) {
+		if (alpha <= 0) {
+			return;
+		}
+		WatchModel.Uv ivory = model.uv(new float[] {0.0F, 8.0F, 8.0F, 16.0F});
+		int r = Math.round(tint[0] * 255.0F);
+		int g = Math.round(tint[1] * 255.0F);
+		int b = Math.round(tint[2] * 255.0F);
+		float z = 0.268F;
+		quad(
+			pose,
+			buffer,
+			-0.78F, -0.78F, z,
+			0.78F, -0.78F, z,
+			0.78F, 0.78F, z,
+			-0.78F, 0.78F, z,
+			ivory,
+			light,
+			0, 0, 1,
+			r, g, b, alpha
+		);
 	}
 
 	/** A small 3D hand, pivoted at the dial centre and raised above the face. */
@@ -320,10 +377,25 @@ public final class WristWatchRenderer {
 		int light,
 		float nx, float ny, float nz
 	) {
-		vertex(pose, buffer, x0, y0, z0, uv.u0(), uv.v1(), light, nx, ny, nz);
-		vertex(pose, buffer, x1, y1, z1, uv.u1(), uv.v1(), light, nx, ny, nz);
-		vertex(pose, buffer, x2, y2, z2, uv.u1(), uv.v0(), light, nx, ny, nz);
-		vertex(pose, buffer, x3, y3, z3, uv.u0(), uv.v0(), light, nx, ny, nz);
+		quad(pose, buffer, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, uv, light, nx, ny, nz, 255, 255, 255, 255);
+	}
+
+	private static void quad(
+		PoseStack.Pose pose,
+		VertexConsumer buffer,
+		float x0, float y0, float z0,
+		float x1, float y1, float z1,
+		float x2, float y2, float z2,
+		float x3, float y3, float z3,
+		WatchModel.Uv uv,
+		int light,
+		float nx, float ny, float nz,
+		int r, int g, int b, int a
+	) {
+		vertex(pose, buffer, x0, y0, z0, uv.u0(), uv.v1(), light, nx, ny, nz, r, g, b, a);
+		vertex(pose, buffer, x1, y1, z1, uv.u1(), uv.v1(), light, nx, ny, nz, r, g, b, a);
+		vertex(pose, buffer, x2, y2, z2, uv.u1(), uv.v0(), light, nx, ny, nz, r, g, b, a);
+		vertex(pose, buffer, x3, y3, z3, uv.u0(), uv.v0(), light, nx, ny, nz, r, g, b, a);
 	}
 
 	private static void vertex(
@@ -332,10 +404,11 @@ public final class WristWatchRenderer {
 		float x, float y, float z,
 		float u, float v,
 		int light,
-		float nx, float ny, float nz
+		float nx, float ny, float nz,
+		int r, int g, int b, int a
 	) {
 		buffer.addVertex(pose, x * PX, y * PX, z * PX)
-			.setColor(255, 255, 255, 255)
+			.setColor(r, g, b, a)
 			.setUv(u, v)
 			.setOverlay(OverlayTexture.NO_OVERLAY)
 			.setLight(light)

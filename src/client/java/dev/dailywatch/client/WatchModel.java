@@ -34,6 +34,7 @@ public final class WatchModel {
 	private final Hand hourHand;
 	private final Hand minuteHand;
 	private final Cuboid pivot;
+	private final Glow glow;
 
 	private WatchModel(
 		Identifier texture,
@@ -47,7 +48,8 @@ public final class WatchModel {
 		Markers markers,
 		Hand hourHand,
 		Hand minuteHand,
-		Cuboid pivot
+		Cuboid pivot,
+		Glow glow
 	) {
 		this.texture = texture;
 		this.textureSize = textureSize;
@@ -61,6 +63,7 @@ public final class WatchModel {
 		this.hourHand = hourHand;
 		this.minuteHand = minuteHand;
 		this.pivot = pivot;
+		this.glow = glow;
 	}
 
 	public Identifier texture() {
@@ -111,6 +114,10 @@ public final class WatchModel {
 		return pivot;
 	}
 
+	public Glow glow() {
+		return glow;
+	}
+
 	public Uv uv(float[] box) {
 		float size = textureSize;
 		return new Uv(box[0] / size, box[1] / size, box[2] / size, box[3] / size);
@@ -148,8 +155,35 @@ public final class WatchModel {
 			markers(root.getAsJsonObject("markers")),
 			hand(root.getAsJsonObject("hour_hand")),
 			hand(root.getAsJsonObject("minute_hand")),
-			cuboid(root.getAsJsonObject("pivot"))
+			cuboid(root.getAsJsonObject("pivot")),
+			glow(root.has("glow") ? root.getAsJsonObject("glow") : null)
 		);
+	}
+
+	private static Glow glow(JsonObject json) {
+		if (json == null) {
+			return Glow.builtin();
+		}
+		return new Glow(
+			rgb(json, "evening", Glow.builtin().evening()),
+			rgb(json, "morning", Glow.builtin().morning())
+		);
+	}
+
+	private static float[] rgb(JsonObject json, String key, float[] fallback) {
+		if (!json.has(key)) {
+			return fallback;
+		}
+		JsonArray array = json.getAsJsonArray(key);
+		float r = array.get(0).getAsFloat();
+		float g = array.get(1).getAsFloat();
+		float b = array.get(2).getAsFloat();
+		if (r > 1.0F || g > 1.0F || b > 1.0F) {
+			r /= 255.0F;
+			g /= 255.0F;
+			b /= 255.0F;
+		}
+		return new float[] {r, g, b};
 	}
 
 	private static Strap strap(JsonObject json) {
@@ -252,5 +286,12 @@ public final class WatchModel {
 	}
 
 	public record Uv(float u0, float v0, float u1, float v1) {
+	}
+
+	/** Optional face-glow tints. Packs may omit this; the classic watch still glows. */
+	public record Glow(float[] evening, float[] morning) {
+		public static Glow builtin() {
+			return new Glow(new float[] {0.73F, 0.62F, 0.90F}, new float[] {1.00F, 0.81F, 0.44F});
+		}
 	}
 }

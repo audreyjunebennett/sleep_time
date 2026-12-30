@@ -11,6 +11,9 @@ The clock stays a normal clock everywhere else: main hand, hotbar, inventory, it
 - **Dominant hand:** right-handed players wear the watch on the left wrist; left-handed players wear it on the right wrist.
 - **Time:** tick 0 is 6:00 AM, tick 6000 is noon, tick 18000 is midnight. The analog face is a 12-hour clock. Day time is wrapped with modulo 24000.
 - **Broken clocks:** in dimensions where the vanilla clock does not work, the hands spin. 26.4 decides that in `assets/minecraft/items/clock.json`: the overworld uses daytime, and every other dimension uses the random fallback. Daily Watch uses the same dimension check.
+- **Evening glow:** when vanilla first allows sleeping, the ivory face pulses twice in a soft lavender for about 3 seconds, then fades back. Hands stay readable.
+- **Morning glow:** when sunlight first becomes strong enough for an exposed zombie under open sky to burn, the face pulses twice in warm gold, then fades back.
+- These glows fire once per transition. Joining a world or changing dimension does not fire them. They stay off wherever the clock hands spin.
 
 ## Install
 
@@ -29,7 +32,7 @@ This jar is built against Minecraft 26.4 and Fabric API 0.170.1+26.4.1. The same
 
 The mod jar is `build/libs/dailywatch-1.0.0.jar`.
 
-Unit tests for the time-to-hand math:
+Unit tests for the time-to-hand math and the glow transition rules:
 
 ```bash
 ./gradlew test
@@ -64,6 +67,8 @@ The classic watch is data, so a pack can restyle it without changing the mod:
 
 The JSON lists the case cuboids, strap size, markers, both hands, the pivot, and the first-person tilt, yaw, and roll. The renderer still fits the strap to the arm and rotates the hands from world time. A pack that replaces the JSON or the texture is enough for another watch style.
 
+An optional `glow` object may set `evening` and `morning` RGB colours, either as 0–255 or 0–1 triples. Packs that omit `glow` still get the default lavender and gold. No extra texture is required.
+
 ## Hooks
 
 Minecraft 26.4 draws the world from extracted render state, then submits features. These hooks were taken from the 26.4 client sources, not from older item-in-hand renderers.
@@ -90,9 +95,35 @@ Daily Watch talks to Punchy only through the public `PunchyApi`:
 
 Punchy is a compile-only dependency and is not bundled. If Punchy leaves a hand to Minecraft, the vanilla path still draws the watch.
 
+## Glow thresholds in Minecraft 26.4
+
+These values were read from the mapped 26.4 sources in this project's Loom cache, not from older wiki tick lists.
+
+**Sleeping becomes available**
+
+- Beds ask `AbstractBedBlock.getBedRule`, which reads `EnvironmentAttributes.BED_RULE`.
+- Overworld dimension data in `DimensionTypes.bootstrap` sets that to `BedRule.CAN_SLEEP_WHEN_DARK`.
+- `ServerPlayer.startSleepInBed` calls `BedRule.canSleep(level)`.
+- `BedRule.Rule.WHEN_DARK` calls `Level.isDarkOutside()`.
+- `Level.isDarkOutside()` is true when the dimension does not have fixed time and `Level.isBrightOutside()` is false.
+- `Level.isBrightOutside()` is `skyDarken < 4`.
+- `Level.updateSkyBrightness()` sets `skyDarken = (int)(15.0F - SKY_LIGHT_LEVEL)`.
+- The overworld day timeline `Timelines.OVERWORLD_DAY` multiplies `SKY_LIGHT_LEVEL` from 15 toward 4. In clear weather that crosses `skyDarken` 3 → 4 at day tick **12523**. Rain and thunder blend sky light toward 4, so sleep can become available earlier; the watch follows the live `BedRule`, not a hardcoded tick.
+
+**Exposed zombies begin burning**
+
+- `Mob.aiStep` burns entities in `EntityTypeTags.BURN_IN_DAYLIGHT`, which includes `minecraft:zombie`.
+- `Mob.isSunBurnTick` requires `EnvironmentAttributes.MONSTERS_BURN`, `getLightLevelDependentMagicValue() > 0.5F`, no water/rain/powder snow, and `canSeeSky`.
+- `Timelines.OVERWORLD_DAY` sets `MONSTERS_BURN` true from tick **23460** until tick **12542**.
+- Brightness comes from `LevelReader.getLightLevelDependentMagicValue`: `v = raw/15`, `curved = v/(4-3v)`, then lerp with dimension ambient light. Overworld ambient light is 0.
+- Under open sky, raw brightness is `15 - skyDarken`. At raw 12 the float curve is just above 0.5, so the `> 0.5F` check passes. That happens when `skyDarken` falls from 4 to 3, at day tick **23478** in clear weather. Tick 23460 is when the burn flag turns on, but sunlight is not yet strong enough.
+
+The watch samples those live vanilla checks. The tick numbers above are the clear-overworld results of that logic.
+
 ## Verified
 
-- `./gradlew build` and the clock-angle unit tests.
+- `./gradlew build` and the clock-angle and glow-transition unit tests.
+- First-person evening lavender glow at tick 12523, morning gold glow at tick 23478, and the ivory face after the evening pulse faded. Hands stayed readable. Captured with `./gradlew runClientGameTest` on Minecraft 26.4.
 - Client launch on Minecraft 26.4 with Fabric Loader 0.20.1 and Fabric API 0.170.1+26.4.1.
 - The installable `dailywatch-1.0.0.jar` loads on Minecraft 26.4.1 with the same loader and Fabric API, and the offhand watch renders in first person and third person.
 - First-person offhand watch for right-handed and left-handed play, including a normal forward look.
@@ -111,6 +142,8 @@ Punchy is a compile-only dependency and is not bundled. If Punchy leaves a hand 
 - Multiplayer with a second player. Third person was checked on the local player in F5, which uses the same `AvatarRenderer` path other players use.
 - Armor, invisibility, and elytra beyond the inflate and skip rules in the renderer.
 - Fabric client gametest with Punchy installed. That harness crashes in its own option restore before the world starts. The Punchy screenshots came from a normal development client instead.
+- Complementary Unbound / Euphoria Patcher bloom around the emissive face pass. The glow uses vanilla `entityTranslucentEmissive`; shader packs were not run here.
+- Glow in third person, with Punchy, and after a live thunderstorm sleep window. The same renderer and `BedRule` path are used, but those views were not screenshot in this pass.
 
 ## License
 
