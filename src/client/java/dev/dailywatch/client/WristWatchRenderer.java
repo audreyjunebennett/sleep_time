@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.dailywatch.WatchGlow;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -124,6 +125,14 @@ public final class WristWatchRenderer {
 			(pose, buffer) -> drawDial(pose, buffer, model, light, glow)
 		);
 
+		if (glow.active()) {
+			collector.submitCustomGeometry(
+				poseStack,
+				RenderTypes.eyes(model.texture()),
+				(pose, buffer) -> drawFaceEmission(pose, buffer, model, glow)
+			);
+		}
+
 		collector.submitCustomGeometry(
 			poseStack,
 			RenderTypes.entityCutout(model.texture()),
@@ -228,8 +237,20 @@ public final class WristWatchRenderer {
 		// Fade in block light while keeping the world's sky light on the face.
 		int blockLight = Math.round(Mth.lerp(strength, (float) (light & 0xFFFF), 240.0F));
 		int faceLight = (light & 0xFFFF0000) | blockLight;
+		drawFaceQuad(pose, buffer, model, 0.268F, faceLight, r, g, b);
+	}
+
+	/** Use Minecraft's emissive eyes pass, which shader packs can render at bloom intensity. */
+	private static void drawFaceEmission(PoseStack.Pose pose, VertexConsumer buffer, WatchModel model, WatchGlow.Frame glow) {
+		float[] tint = glow.kind() == WatchGlow.Kind.EVENING ? model.glow().evening() : model.glow().morning();
+		float strength = glow.intensity() * 175.0F;
+		drawFaceQuad(pose, buffer, model, 0.269F, LightCoordsUtil.FULL_BRIGHT,
+			Math.round(tint[0] * strength), Math.round(tint[1] * strength), Math.round(tint[2] * strength));
+	}
+
+	private static void drawFaceQuad(PoseStack.Pose pose, VertexConsumer buffer, WatchModel model,
+		float z, int light, int r, int g, int b) {
 		WatchModel.Uv ivory = model.uv(new float[] {0.0F, 8.0F, 8.0F, 16.0F});
-		float z = 0.268F;
 		quad(
 			pose,
 			buffer,
@@ -238,7 +259,7 @@ public final class WristWatchRenderer {
 			0.84F, 0.84F, z,
 			-0.84F, 0.84F, z,
 			ivory,
-			faceLight,
+			light,
 			0, 0, 1,
 			r, g, b, 255
 		);
