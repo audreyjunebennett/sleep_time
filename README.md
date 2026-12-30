@@ -19,7 +19,7 @@ The clock stays a normal clock everywhere else: main hand, hotbar, inventory, it
 3. Put `dailywatch-1.0.0.jar` in your `mods` folder.
 4. Hold a clock in the offhand.
 
-This jar is built against Minecraft 26.4 and Fabric API 0.170.1+26.4.1. Fabric API 0.170.1+26.4.1 is published for both 26.4 and 26.4.1. Loading the jar on 26.4.1 has not been run in this environment.
+This jar is built against Minecraft 26.4 and Fabric API 0.170.1+26.4.1. The same jar loads and renders on Minecraft 26.4.1 with Fabric Loader 0.20.1 and Fabric API 0.170.1+26.4.1.
 
 ## Build
 
@@ -41,11 +41,7 @@ Client screenshots, when a display and OpenGL/EGL are available:
 ./gradlew runClientGameTest
 ```
 
-Punchy compatibility screenshots:
-
-```bash
-./gradlew runClientGameTest -PwithPunchy
-```
+Punchy 3.2d first-person checks used a normal `./gradlew runClient` on a virtual display, with Punchy in the mods folder. Fabric's client gametest option restore crashes when Punchy is present (`InputConstants.getKey` with a null key name), so that path was not used for the Punchy screenshots.
 
 On this development machine the vanilla client failed to create a GLX window because the display has no sRGB framebuffer visual. The client starts if SDL is forced onto EGL (`SDL_VIDEO_FORCE_EGL=1`). That is a local test workaround, not something players need.
 
@@ -98,22 +94,23 @@ Punchy is a compile-only dependency and is not bundled. If Punchy leaves a hand 
 
 - `./gradlew build` and the clock-angle unit tests.
 - Client launch on Minecraft 26.4 with Fabric Loader 0.20.1 and Fabric API 0.170.1+26.4.1.
-- First-person offhand watch for right-handed and left-handed, wide arms, default skin, including a normal forward look.
+- The installable `dailywatch-1.0.0.jar` loads on Minecraft 26.4.1 with the same loader and Fabric API, and the offhand watch renders in first person and third person.
+- First-person offhand watch for right-handed and left-handed play, including a normal forward look.
+- Wide Steve arms and slim Alex arms, on both 26.4 and 26.4.1. The strap follows the 4-pixel and 3-pixel arm widths.
 - Main-hand clock still renders as the vanilla clock item.
 - Noon (tick 6000): both hands at 12. 7:00 PM (tick 13000): hour hand toward 7, minute hand at 12.
 - Third-person back and front views show the smaller watch on the left wrist and no held offhand clock.
 - The classic model loads from `dailywatch:watch/classic.json` during the client resource reload.
-- Punchy 3.2d loads beside Daily Watch on 26.4, and Daily Watch registers its PunchyApi hooks. The watch pose with Punchy's arms was not screenshotted; see Not verified.
+- Punchy 3.2d on Minecraft 26.4: Daily Watch registers its PunchyApi hooks, the watch stays on the offhand wrist in first person for right-handed and left-handed play, including idle and mid-swing, and the floating offhand clock is hidden.
 
 ## Not verified
 
-- Minecraft 26.4.1 runtime (the dependency range includes it; the client was only launched on 26.4).
-- Slim arms / Alex skin.
+- Punchy 3.2d on Minecraft 26.4.1. Punchy's jar lists 26.4 and 26.4.1; the Punchy screenshots were taken on 26.4.
 - Nether or End spinning hands in a live world. The dimension check matches `clock.json`, but those dimensions were not entered in the screenshot run.
 - Iris, Sodium, shader packs, and other first-person animation mods besides the Punchy API hook.
 - Multiplayer with a second player. Third person was checked on the local player in F5, which uses the same `AvatarRenderer` path other players use.
 - Armor, invisibility, and elytra beyond the inflate and skip rules in the renderer.
-- Punchy first-person screenshots. Punchy 3.2d loads with Daily Watch, and the log shows `Daily Watch hooked Punchy first-person arms via PunchyApi`. The Fabric client gametest then crashes in its own option restore (`InputConstants.getKey` with a null key name) before the world starts, so the watch-on-Punchy-arm shot was not captured.
+- Fabric client gametest with Punchy installed. That harness crashes in its own option restore before the world starts. The Punchy screenshots came from a normal development client instead.
 
 ## License
 
