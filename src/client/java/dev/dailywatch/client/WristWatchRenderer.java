@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.dailywatch.WatchGlow;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -116,28 +117,12 @@ public final class WristWatchRenderer {
 		}
 		poseStack.rotateDegrees(Axis.XP, faceTiltDegrees);
 
+		WatchGlow.Frame glow = WatchGlowClient.current();
 		collector.submitCustomGeometry(
 			poseStack,
 			RenderTypes.entityCutout(model.texture()),
-			(pose, buffer) -> drawDial(pose, buffer, model, light)
+			(pose, buffer) -> drawDial(pose, buffer, model, light, glow)
 		);
-
-		WatchGlow.Frame glow = WatchGlowClient.current();
-		if (glow.active()) {
-			float[] tint = glow.kind() == WatchGlow.Kind.EVENING ? model.glow().evening() : model.glow().morning();
-			int tintAlpha = Math.round(glow.intensity() * 118.0F);
-			int emissiveAlpha = Math.round(glow.intensity() * 72.0F);
-			collector.submitCustomGeometry(
-				poseStack,
-				RenderTypes.entityTranslucent(model.texture()),
-				(pose, buffer) -> drawFaceGlow(pose, buffer, model, light, tint, tintAlpha)
-			);
-			collector.submitCustomGeometry(
-				poseStack,
-				RenderTypes.entityTranslucentEmissive(model.texture()),
-				(pose, buffer) -> drawFaceGlow(pose, buffer, model, light, tint, emissiveAlpha)
-			);
-		}
 
 		collector.submitCustomGeometry(
 			poseStack,
@@ -178,9 +163,13 @@ public final class WristWatchRenderer {
 		);
 	}
 
-	private static void drawDial(PoseStack.Pose pose, VertexConsumer buffer, WatchModel model, int light) {
+	private static void drawDial(PoseStack.Pose pose, VertexConsumer buffer, WatchModel model, int light, WatchGlow.Frame glow) {
 		for (WatchModel.Cuboid part : model.caseParts()) {
 			cuboid(pose, buffer, part.from()[0], part.from()[1], part.from()[2], part.to()[0], part.to()[1], part.to()[2], model.uv(part.uv()), light);
+		}
+
+		if (glow.active()) {
+			drawFaceGlow(pose, buffer, model, light, glow);
 		}
 
 		WatchModel.Markers markers = model.markers();
@@ -223,38 +212,38 @@ public final class WristWatchRenderer {
 		drawHand(pose, buffer, model, model.minuteHand(), hands.minuteDegrees(), light);
 	}
 
-	/** Soft tinted disc on the ivory face. Hands are drawn afterwards so they stay readable. */
+	/** Draw the pulse in the dial pass so shader packs receive its color and lightmap. */
 	private static void drawFaceGlow(
 		PoseStack.Pose pose,
 		VertexConsumer buffer,
 		WatchModel model,
 		int light,
-		float[] tint,
-		int alpha
+		WatchGlow.Frame glow
 	) {
-		if (alpha <= 0) {
-			return;
-		}
+		float[] tint = glow.kind() == WatchGlow.Kind.EVENING ? model.glow().evening() : model.glow().morning();
+		float strength = glow.intensity();
+		int r = Math.round(Mth.lerp(strength, 255.0F, tint[0] * 255.0F));
+		int g = Math.round(Mth.lerp(strength, 255.0F, tint[1] * 255.0F));
+		int b = Math.round(Mth.lerp(strength, 255.0F, tint[2] * 255.0F));
+		// Fade in block light while keeping the world's sky light on the face.
+		int blockLight = Math.round(Mth.lerp(strength, (float) (light & 0xFFFF), 240.0F));
+		int faceLight = (light & 0xFFFF0000) | blockLight;
 		WatchModel.Uv ivory = model.uv(new float[] {0.0F, 8.0F, 8.0F, 16.0F});
-		int r = Math.round(tint[0] * 255.0F);
-		int g = Math.round(tint[1] * 255.0F);
-		int b = Math.round(tint[2] * 255.0F);
 		float z = 0.268F;
 		quad(
 			pose,
 			buffer,
-			-0.78F, -0.78F, z,
-			0.78F, -0.78F, z,
-			0.78F, 0.78F, z,
-			-0.78F, 0.78F, z,
+			-0.84F, -0.84F, z,
+			0.84F, -0.84F, z,
+			0.84F, 0.84F, z,
+			-0.84F, 0.84F, z,
 			ivory,
-			light,
+			faceLight,
 			0, 0, 1,
-			r, g, b, alpha
+			r, g, b, 255
 		);
 	}
 
-	/** A small 3D hand, pivoted at the dial centre and raised above the face. */
 	private static void drawHand(
 		PoseStack.Pose pose,
 		VertexConsumer buffer,
