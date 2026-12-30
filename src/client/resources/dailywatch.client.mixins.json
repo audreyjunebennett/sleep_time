@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "dev.dailywatch.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"FirstPersonHandsAndItemsRendererMixin",
+		"FirstPersonHandsAndItemsRendererInvoker",
+		"AvatarRendererMixin",
+		"PlayerItemInHandLayerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

@@ -1,0 +1,109 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+def punchyJar = file("libs/punchy-3.2d-fabric-26.4-26.4.1.jar")
+
+repositories {
+	// Punchy is compile-only so Daily Watch can call its public API.
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"dailywatch" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "dailywatch-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+tasks.register("downloadPunchy") {
+	outputs.file(punchyJar)
+	doLast {
+		if (!punchyJar.exists()) {
+			punchyJar.parentFile.mkdirs()
+			def url = "https://cdn.modrinth.com/data/8aoMKplv/versions/oVHq59ki/punchy-3.2d-fabric-26.4-26.4.1.jar"
+			logger.lifecycle("Downloading Punchy 3.2d for compile-only API: ${url}")
+			punchyJar.withOutputStream { out ->
+				new URI(url).toURL().withInputStream { inp -> out << inp }
+			}
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Punchy is not bundled. The API is used only when the player has Punchy installed.
+	clientCompileOnly files(punchyJar)
+	// Optional visual check: ./gradlew runClientGameTest -PwithPunchy
+	if (project.hasProperty("withPunchy")) {
+		gametestRuntimeOnly files(punchyJar)
+	}
+
+	testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named("compileClientJava").configure {
+	dependsOn("downloadPunchy")
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+test {
+	useJUnitPlatform()
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName" }
+	}
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	repositories {
+	}
+}

@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "dailywatch",
+	"version": "${version}",
+	"name": "Daily Watch",
+	"description": "Renders the vanilla clock as a wristwatch when held in the offhand, in first person and on other players who are viewed with this mod.",
+	"authors": [
+		"Daily Watch"
+	],
+	"license": "CC0-1.0",
+	"icon": "assets/dailywatch/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.dailywatch.client.DailyWatchClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "dailywatch.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"punchy": "*"
+	}
+}

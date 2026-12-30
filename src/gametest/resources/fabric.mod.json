@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"id": "dailywatch-gametest",
+	"version": "1.0.0",
+	"name": "Daily Watch Client Tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"dev.dailywatch.gametest.DailyWatchClientGameTest"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"dailywatch": "*"
+	}
+}
