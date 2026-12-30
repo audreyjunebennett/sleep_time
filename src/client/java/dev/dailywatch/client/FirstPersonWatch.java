@@ -79,6 +79,7 @@ public final class FirstPersonWatch {
 		model.rightArm.zRot = 0.1F;
 
 		boolean sleeve = leftArm ? avatar.showLeftSleeve : avatar.showRightSleeve;
+		WatchModel watch = WatchModels.current();
 		WristWatchRenderer.submitOnArm(
 			poseStack,
 			collector,
@@ -86,7 +87,7 @@ public final class FirstPersonWatch {
 			leftArm,
 			slim,
 			sleeve ? 0.25F : 0.0F,
-			-22.0F,
+			watch.firstPersonTilt(),
 			WristWatchRenderer.FaceMount.FIRST_PERSON,
 			lightCoords,
 			partialTicks

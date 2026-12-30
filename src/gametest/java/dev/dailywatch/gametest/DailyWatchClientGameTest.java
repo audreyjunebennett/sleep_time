@@ -38,6 +38,10 @@ public class DailyWatchClientGameTest implements FabricClientGameTest {
 			String prefix = punchy ? "punchy-" : "vanilla-";
 
 			setMainArm(context, HumanoidArm.RIGHT);
+			lookForward(context);
+			sync(context, world);
+			context.takeScreenshot(prefix + "offhand-watch-gameplay");
+
 			lookAtWrist(context);
 			sync(context, world);
 			context.takeScreenshot(prefix + "offhand-watch-right-handed");
@@ -108,6 +112,14 @@ public class DailyWatchClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> {
 			if (client.player != null) {
 				client.player.setXRot(12.0F);
+			}
+		});
+	}
+
+	private static void lookForward(ClientGameTestContext context) {
+		context.runOnClient(client -> {
+			if (client.player != null) {
+				client.player.setXRot(0.0F);
 			}
 		});
 	}

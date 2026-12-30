@@ -67,7 +67,7 @@ public class WristWatchLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 			leftArm,
 			slim,
 			inflate,
-			0.0F,
+			WatchModels.current().thirdPersonTilt(),
 			WristWatchRenderer.FaceMount.OUTER_WRIST,
 			lightCoords,
 			partialTick

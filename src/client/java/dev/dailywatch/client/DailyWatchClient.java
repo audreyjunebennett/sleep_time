@@ -5,18 +5,17 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
-import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class DailyWatchClient implements ClientModInitializer {
 	public static final String MOD_ID = "dailywatch";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-	public static final Identifier WATCH_TEXTURE = Identifier.fromNamespaceAndPath(MOD_ID, "textures/watch.png");
 
 	@Override
 	public void onInitializeClient() {
 		LOGGER.info("Daily Watch initialized");
+		WatchModels.register();
 		registerThirdPersonLayer();
 		// Punchy replaces first-person arms, so vanilla submitArmWithItem never runs.
 		// Load the compat class only when Punchy is present: it references PunchyApi.

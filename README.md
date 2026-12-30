@@ -1,6 +1,6 @@
 # Daily Watch
 
-Daily Watch is a client-only Fabric mod for Minecraft Java 26.4. Put a vanilla clock in your offhand and it becomes a small wristwatch: gold case, leather strap, and two hands that follow world time.
+Daily Watch is a client-only Fabric mod for Minecraft Java 26.4. Put a vanilla clock in your offhand and it becomes a small wristwatch: a thin gold case, a narrow leather strap, and two hands that follow world time.
 
 The clock stays a normal clock everywhere else: main hand, hotbar, inventory, item frames, dropped items. No new items, recipes, keybinds, or server mods. You can join a vanilla or Fabric server without anyone else installing Daily Watch.
 
@@ -51,11 +51,22 @@ On this development machine the vanilla client failed to create a GLX window bec
 
 ## Design notes
 
-The watch is Minecraft pixel geometry, not a photoreal model. The case is a few stacked gold cuboids with a brighter rim, a cream dial, twelve hour markers, a small crown, and lugs. The strap is a leather band around the arm with a buckle on the inner wrist. Hour and minute hands are separate cuboids that rotate on their own.
+The watch is a delicate vintage ladies' wristwatch built from Minecraft cuboids. The face is about 30% smaller than the first version, the case is thin, and the strap is one skin pixel wide. Detail comes from the geometry: a simple bezel, short lugs, a tiny crown, twelve small markers, and separate hour and minute hands raised above the dial.
+
+The texture is a 16×16 atlas of flat color clusters, close to player-skin pixel density, using warm gold, ivory, and brown.
 
 Geometry is authored in pixels and scaled by 1/16, matching player arms. Wide arms are 4 pixels across; slim arms are 3. The strap grows a little when the sleeve layer is shown, and a little more over a chestplate so the band sits outside the armor.
 
-First person puts the dial on the camera-facing side of the forearm, because the vanilla first-person arm pose turns the outer wrist edge-on. Third person puts the dial on the outer wrist so other players can see it from the side.
+First person puts the dial on the camera-facing side of the forearm, because the vanilla first-person arm pose turns the outer wrist edge-on. The resting tilt is stored in the model file so the face stays readable without covering the crosshair. Third person puts the dial on the outer wrist so other players can see it from the side.
+
+## Resource packs
+
+The classic watch is data, so a pack can restyle it without changing the mod:
+
+- Model: `assets/dailywatch/watch/classic.json`
+- Texture: the path named by that file's `texture` field, currently `assets/dailywatch/textures/watch.png`
+
+The JSON lists the case cuboids, strap size, markers, both hands, the pivot, and the first-person tilt, yaw, and roll. The renderer still fits the strap to the arm and rotates the hands from world time. A pack that replaces the JSON or the texture is enough for another watch style.
 
 ## Hooks
 
@@ -87,10 +98,11 @@ Punchy is a compile-only dependency and is not bundled. If Punchy leaves a hand 
 
 - `./gradlew build` and the clock-angle unit tests.
 - Client launch on Minecraft 26.4 with Fabric Loader 0.20.1 and Fabric API 0.170.1+26.4.1.
-- First-person offhand watch for right-handed and left-handed, wide arms, default skin.
+- First-person offhand watch for right-handed and left-handed, wide arms, default skin, including a normal forward look.
 - Main-hand clock still renders as the vanilla clock item.
 - Noon (tick 6000): both hands at 12. 7:00 PM (tick 13000): hour hand toward 7, minute hand at 12.
-- Third-person back and front views show the watch on the left wrist and no held offhand clock.
+- Third-person back and front views show the smaller watch on the left wrist and no held offhand clock.
+- The classic model loads from `dailywatch:watch/classic.json` during the client resource reload.
 - Punchy 3.2d loads beside Daily Watch on 26.4, and Daily Watch registers its PunchyApi hooks. The watch pose with Punchy's arms was not screenshotted; see Not verified.
 
 ## Not verified
